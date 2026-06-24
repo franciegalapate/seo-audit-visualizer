@@ -1,0 +1,1122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SEO Audit Visualizer</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0f0f11;
+        --surface: #18181c;
+        --surface2: #222228;
+        --border: rgba(255, 255, 255, 0.08);
+        --border2: rgba(255, 255, 255, 0.14);
+        --text: #e8e8ee;
+        --muted: #888896;
+        --faint: #444454;
+        --accent: #7c6cfa;
+        --accent-dim: rgba(124, 108, 250, 0.12);
+        --red: #f0555a;
+        --red-dim: rgba(240, 85, 90, 0.12);
+        --amber: #f0a830;
+        --amber-dim: rgba(240, 168, 48, 0.12);
+        --green: #4ec994;
+        --green-dim: rgba(78, 201, 148, 0.12);
+        --blue: #5ba4f5;
+        --blue-dim: rgba(91, 164, 245, 0.12);
+        --radius: 10px;
+        --radius-sm: 6px;
+        --mono: "JetBrains Mono", "Fira Code", monospace;
+        --sans: -apple-system, "Segoe UI", system-ui, sans-serif;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 14px;
+        line-height: 1.6;
+        min-height: 100vh;
+      }
+
+      /* ── Upload screen ── */
+      #upload-screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 2rem;
+        gap: 2rem;
+      }
+
+      .logo {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+
+      .hero-title {
+        font-size: clamp(26px, 5vw, 40px);
+        font-weight: 700;
+        text-align: center;
+        letter-spacing: -0.02em;
+        max-width: 520px;
+      }
+      .hero-title span {
+        color: var(--accent);
+      }
+
+      .hero-sub {
+        color: var(--muted);
+        text-align: center;
+        max-width: 400px;
+        font-size: 15px;
+      }
+
+      .upload-area {
+        width: 100%;
+        max-width: 520px;
+        border: 1.5px dashed var(--border2);
+        border-radius: var(--radius);
+        padding: 2.5rem 2rem;
+        text-align: center;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+        position: relative;
+      }
+      .upload-area:hover,
+      .upload-area.drag {
+        border-color: var(--accent);
+        background: var(--accent-dim);
+      }
+      .upload-area input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+      }
+      .upload-icon {
+        font-size: 32px;
+        margin-bottom: 0.75rem;
+      }
+      .upload-label {
+        font-weight: 500;
+        color: var(--text);
+      }
+      .upload-hint {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 0.35rem;
+      }
+
+      .file-list {
+        width: 100%;
+        max-width: 520px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .file-chip {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--surface);
+        border: 1px solid var(--border2);
+        border-radius: var(--radius-sm);
+        padding: 8px 12px;
+        font-size: 13px;
+      }
+      .file-chip .file-name {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .file-chip .file-size {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .file-chip .remove {
+        background: none;
+        border: none;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 16px;
+        line-height: 1;
+        padding: 0 2px;
+      }
+      .file-chip .remove:hover {
+        color: var(--red);
+      }
+
+      .api-row {
+        width: 100%;
+        max-width: 520px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .api-row label {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .api-row input {
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--border2);
+        border-radius: var(--radius-sm);
+        padding: 10px 14px;
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 13px;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      .api-row input:focus {
+        border-color: var(--accent);
+      }
+      .api-note {
+        font-size: 11px;
+        color: var(--faint);
+      }
+      .api-note a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        border: none;
+        border-radius: var(--radius-sm);
+        padding: 12px 28px;
+        cursor: pointer;
+        transition:
+          opacity 0.15s,
+          transform 0.1s;
+        letter-spacing: 0.01em;
+      }
+      .btn:hover {
+        opacity: 0.88;
+      }
+      .btn:active {
+        transform: scale(0.98);
+      }
+      .btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .btn-outline {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--border2);
+      }
+      .btn-outline:hover {
+        background: var(--surface2);
+        opacity: 1;
+      }
+
+      /* ── Loading ── */
+      #loading-screen {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        gap: 1.5rem;
+      }
+      .spinner {
+        width: 36px;
+        height: 36px;
+        border: 2.5px solid var(--border2);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .loading-msg {
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .loading-step {
+        font-size: 12px;
+        color: var(--faint);
+      }
+
+      /* ── Dashboard ── */
+      #dashboard-screen {
+        display: none;
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem 4rem;
+      }
+
+      .dash-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+      .dash-site {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .dash-meta {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+
+      .section-label {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--faint);
+        margin-bottom: 0.75rem;
+        margin-top: 2rem;
+      }
+
+      /* score + categories */
+      .top-grid {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 1.5rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.5rem;
+        align-items: center;
+      }
+      @media (max-width: 540px) {
+        .top-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .score-ring {
+        position: relative;
+        width: 100px;
+        height: 100px;
+        flex-shrink: 0;
+      }
+      .score-ring svg {
+        transform: rotate(-90deg);
+      }
+      .score-ring .ring-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .score-ring .ring-num {
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .score-ring .ring-denom {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .cat-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .cat-row {
+        display: grid;
+        grid-template-columns: 160px 1fr 36px;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+      }
+      .cat-name {
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cat-bar-bg {
+        height: 5px;
+        background: var(--surface2);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .cat-bar {
+        height: 100%;
+        border-radius: 3px;
+        transition: width 0.6s ease;
+      }
+      .cat-score {
+        text-align: right;
+        font-size: 12px;
+        font-weight: 600;
+        font-family: var(--mono);
+        color: var(--text);
+      }
+
+      /* stat cards */
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 10px;
+      }
+      .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1rem 1.1rem;
+      }
+      .stat-label {
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .stat-value {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1;
+        font-family: var(--mono);
+      }
+      .stat-sub {
+        font-size: 11px;
+        color: var(--faint);
+        margin-top: 3px;
+      }
+
+      /* findings */
+      .filter-row {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+      }
+      .filter-btn {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 4px 14px;
+        font-size: 12px;
+        color: var(--muted);
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .filter-btn:hover {
+        border-color: var(--border2);
+        color: var(--text);
+      }
+      .filter-btn.active {
+        color: var(--text);
+        font-weight: 600;
+        border-color: var(--accent);
+        background: var(--accent-dim);
+      }
+
+      .finding-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .finding-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 10px 14px;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        transition: border-color 0.15s;
+      }
+      .finding-card:hover {
+        border-color: var(--border2);
+      }
+      .finding-card.hidden {
+        display: none;
+      }
+      .badge {
+        display: inline-block;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        padding: 2px 8px;
+        border-radius: 4px;
+        white-space: nowrap;
+        flex-shrink: 0;
+        margin-top: 2px;
+      }
+      .badge-Critical {
+        background: var(--red-dim);
+        color: var(--red);
+      }
+      .badge-Warning {
+        background: var(--amber-dim);
+        color: var(--amber);
+      }
+      .badge-Pass {
+        background: var(--green-dim);
+        color: var(--green);
+      }
+      .badge-Info {
+        background: var(--blue-dim);
+        color: var(--blue);
+      }
+      .finding-body {
+        flex: 1;
+        min-width: 0;
+      }
+      .finding-id {
+        font-size: 11px;
+        color: var(--faint);
+        font-family: var(--mono);
+      }
+      .finding-text {
+        font-size: 13px;
+        color: var(--text);
+        margin-top: 1px;
+      }
+      .finding-meta {
+        font-size: 11px;
+        color: var(--faint);
+        margin-top: 3px;
+      }
+
+      /* phases */
+      .phase-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 10px;
+      }
+      .phase-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.1rem 1.25rem;
+      }
+      .phase-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 0.75rem;
+      }
+      .phase-name {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .phase-week {
+        font-size: 11px;
+        color: var(--faint);
+      }
+      .phase-items-list {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .phase-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 7px;
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+      .phase-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        margin-top: 5px;
+      }
+
+      /* kpi */
+      .kpi-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .kpi-table th {
+        text-align: left;
+        color: var(--faint);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      .kpi-table td {
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        color: var(--text);
+        vertical-align: middle;
+      }
+      .kpi-table tr:last-child td {
+        border-bottom: none;
+      }
+      .kpi-table .good {
+        color: var(--green);
+        font-weight: 600;
+      }
+      .kpi-table .bad {
+        color: var(--red);
+      }
+
+      /* error */
+      .error-box {
+        background: var(--red-dim);
+        border: 1px solid var(--red);
+        border-radius: var(--radius-sm);
+        padding: 1rem 1.25rem;
+        color: var(--red);
+        font-size: 13px;
+        margin-top: 1rem;
+        max-width: 520px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ══════════ UPLOAD SCREEN ══════════ -->
+    <div id="upload-screen">
+      <div class="logo">SEO Audit Visualizer</div>
+
+      <h1 class="hero-title">
+        Drop your audit files.<br /><span>Claude does the rest.</span>
+      </h1>
+      <p class="hero-sub">
+        Upload your markdown audit report and action plan — the dashboard
+        generates automatically.
+      </p>
+
+      <div class="upload-area" id="drop-zone">
+        <input type="file" id="file-input" accept=".md,.txt" multiple />
+        <div class="upload-icon">📄</div>
+        <div class="upload-label">Click to upload or drag files here</div>
+        <div class="upload-hint">
+          Accepts .md or .txt — FULL-AUDIT-REPORT.md, ACTION-PLAN.md, etc.
+        </div>
+      </div>
+
+      <div class="file-list" id="file-list"></div>
+
+      <div class="api-row">
+        <label for="ollama-host">Ollama host</label>
+        <input
+          type="text"
+          id="ollama-host"
+          placeholder="http://localhost:11434"
+          value="http://localhost:11434"
+        />
+        <span class="api-note"
+          >Make sure Ollama is running locally. Start it with
+          <code
+            style="
+              font-family: var(--mono);
+              font-size: 11px;
+              color: var(--accent);
+            "
+            >ollama serve</code
+          ></span
+        >
+      </div>
+      <div class="api-row">
+        <label for="ollama-model">Model</label>
+        <input
+          type="text"
+          id="ollama-model"
+          placeholder="llama3.1"
+          value="llama3.1"
+        />
+        <span class="api-note"
+          >Any model you've pulled, e.g.
+          <code
+            style="
+              font-family: var(--mono);
+              font-size: 11px;
+              color: var(--accent);
+            "
+            >ollama pull llama3.1</code
+          >. Use a larger model for better JSON accuracy.</span
+        >
+      </div>
+
+      <div id="upload-error" class="error-box" style="display: none"></div>
+
+      <button class="btn" id="analyze-btn" disabled onclick="runAnalysis()">
+        Generate dashboard
+      </button>
+    </div>
+
+    <!-- ══════════ LOADING SCREEN ══════════ -->
+    <div id="loading-screen">
+      <div class="spinner"></div>
+      <div class="loading-msg" id="loading-msg">Sending files to Claude…</div>
+      <div class="loading-step" id="loading-step">
+        This usually takes 15–30 seconds
+      </div>
+    </div>
+
+    <!-- ══════════ DASHBOARD SCREEN ══════════ -->
+    <div id="dashboard-screen">
+      <div class="dash-header">
+        <div>
+          <div class="dash-site" id="d-site">—</div>
+          <div class="dash-meta" id="d-meta">—</div>
+        </div>
+        <button class="btn btn-outline" onclick="resetToUpload()">
+          ← New audit
+        </button>
+      </div>
+
+      <!-- Score + categories -->
+      <div class="section-label">Overall health</div>
+      <div class="top-grid">
+        <div class="score-ring">
+          <svg width="100" height="100" viewBox="0 0 100 100">
+            <circle
+              cx="50"
+              cy="50"
+              r="42"
+              fill="none"
+              stroke="#222228"
+              stroke-width="10"
+            />
+            <circle
+              id="ring-fill"
+              cx="50"
+              cy="50"
+              r="42"
+              fill="none"
+              stroke="#7c6cfa"
+              stroke-width="10"
+              stroke-dasharray="264"
+              stroke-dashoffset="264"
+              stroke-linecap="round"
+            />
+          </svg>
+          <div class="ring-label">
+            <span class="ring-num" id="ring-num">—</span>
+            <span class="ring-denom">/ 100</span>
+          </div>
+        </div>
+        <div class="cat-list" id="cat-list"></div>
+      </div>
+
+      <!-- Stat cards -->
+      <div class="section-label">Key numbers</div>
+      <div class="stat-grid" id="stat-grid"></div>
+
+      <!-- Findings -->
+      <div class="section-label">Findings</div>
+      <div class="filter-row" id="filter-row"></div>
+      <div class="finding-list" id="finding-list"></div>
+
+      <!-- Phases -->
+      <div class="section-label">Action roadmap</div>
+      <div class="phase-grid" id="phase-grid"></div>
+
+      <!-- KPIs -->
+      <div class="section-label">90-day KPI targets</div>
+      <table class="kpi-table">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Baseline</th>
+            <th>30-day</th>
+            <th>90-day target</th>
+          </tr>
+        </thead>
+        <tbody id="kpi-body"></tbody>
+      </table>
+    </div>
+
+    <script>
+      /* ── File handling ── */
+      let files = [];
+
+      const dropZone = document.getElementById("drop-zone");
+      const fileInput = document.getElementById("file-input");
+      const fileListEl = document.getElementById("file-list");
+      const analyzeBtn = document.getElementById("analyze-btn");
+      const apiKeyEl = document.getElementById("api-key");
+
+      fileInput.addEventListener("change", (e) =>
+        addFiles(Array.from(e.target.files)),
+      );
+      dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropZone.classList.add("drag");
+      });
+      dropZone.addEventListener("dragleave", () =>
+        dropZone.classList.remove("drag"),
+      );
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("drag");
+        addFiles(Array.from(e.dataTransfer.files));
+      });
+      const ollamaHostEl = document.getElementById("ollama-host");
+      const ollamaModelEl = document.getElementById("ollama-model");
+
+      ollamaHostEl.addEventListener("input", updateBtn);
+      ollamaModelEl.addEventListener("input", updateBtn);
+
+      function addFiles(newFiles) {
+        newFiles.forEach((f) => {
+          if (!files.find((x) => x.name === f.name)) files.push(f);
+        });
+        renderFileList();
+        updateBtn();
+      }
+
+      function removeFile(name) {
+        files = files.filter((f) => f.name !== name);
+        renderFileList();
+        updateBtn();
+      }
+
+      function renderFileList() {
+        fileListEl.innerHTML = files
+          .map(
+            (f) => `
+    <div class="file-chip">
+      <span>📄</span>
+      <span class="file-name">${f.name}</span>
+      <span class="file-size">${(f.size / 1024).toFixed(1)} KB</span>
+      <button class="remove" onclick="removeFile('${f.name}')" title="Remove">×</button>
+    </div>`,
+          )
+          .join("");
+      }
+
+      function updateBtn() {
+        analyzeBtn.disabled = files.length === 0 || !ollamaModelEl.value.trim();
+      }
+
+      function showError(msg) {
+        const el = document.getElementById("upload-error");
+        el.textContent = msg;
+        el.style.display = "block";
+      }
+
+      function hideError() {
+        document.getElementById("upload-error").style.display = "none";
+      }
+
+      /* ── Read files as text ── */
+      async function readFile(file) {
+        return new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result);
+          r.onerror = () => rej(new Error("Failed to read " + file.name));
+          r.readAsText(file);
+        });
+      }
+
+      /* ── Main analysis ── */
+      async function runAnalysis() {
+        hideError();
+        const host = ollamaHostEl.value.trim().replace(/\/$/, "");
+        const model = ollamaModelEl.value.trim();
+
+        let fileContents = "";
+        for (const f of files) {
+          const text = await readFile(f);
+          fileContents += `\n\n=== FILE: ${f.name} ===\n${text}`;
+        }
+
+        showScreen("loading");
+        setLoading("Sending files to Claude…", "Parsing your audit data");
+
+        const prompt = `You are an SEO data extractor. Given one or more markdown SEO audit files, extract structured data and return ONLY valid JSON — no markdown, no explanation, no backticks.
+
+Return this exact JSON shape:
+{
+  "site": "domain or site name",
+  "audit_date": "YYYY-MM-DD",
+  "platform": "e.g. WordPress / Cloudflare",
+  "overall_score": 34,
+  "target_score": 70,
+  "score_label": "Poor",
+  "stats": [
+    { "label": "Critical issues", "value": "6", "sub": "Need immediate fix", "color": "red" },
+    { "label": "Warnings", "value": "18", "sub": "High-impact gaps", "color": "amber" },
+    { "label": "Passes", "value": "12", "sub": "Already solid", "color": "green" },
+    { "label": "Pages crawled", "value": "21", "sub": "67 URLs discovered", "color": "default" }
+  ],
+  "categories": [
+    { "name": "Technical SEO", "weight": "25%", "score": 28, "color": "red" },
+    { "name": "Content Quality", "weight": "20%", "score": 52, "color": "amber" }
+  ],
+  "findings": [
+    { "id": "F-T01", "area": "Technical", "severity": "Critical", "confidence": "Confirmed", "text": "Short description of the finding", "owner": "SEO Lead" }
+  ],
+  "phases": [
+    {
+      "name": "Phase 1 — Immediate blockers",
+      "week": "Week 1",
+      "color": "red",
+      "items": ["Set homepage title tag", "Fix broken /blog/ links"]
+    }
+  ],
+  "kpis": [
+    { "metric": "SEO health score", "baseline": "34", "day30": "55", "day90": "70+", "good": true }
+  ]
+}
+
+Rules:
+- color values: "red", "amber", "green", "blue", "default"
+- Keep finding "text" under 100 chars
+- Include ALL findings from the report
+- Extract all phases from the action plan
+- Return ONLY the JSON object, nothing else
+
+FILES:
+${fileContents}`;
+
+        try {
+          setLoading(
+            `Running ${model} locally…`,
+            "This may take a minute depending on model size",
+          );
+
+          const response = await fetch(`${host}/v1/chat/completions`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer ollama",
+            },
+            body: JSON.stringify({
+              model,
+              stream: false,
+              response_format: { type: "json_object" },
+              messages: [{ role: "user", content: prompt }],
+            }),
+          });
+
+          if (!response.ok) {
+            const err = await response.json().catch(() => ({}));
+            throw new Error(
+              err.error?.message || `API error ${response.status}`,
+            );
+          }
+
+          setLoading("Building dashboard…", "Almost there");
+
+          const data = await response.json();
+          const raw = data.choices?.[0]?.message?.content || "";
+          const clean = raw.replace(/```json|```/g, "").trim();
+          const parsed = JSON.parse(clean);
+
+          renderDashboard(parsed);
+          showScreen("dashboard");
+        } catch (err) {
+          showScreen("upload");
+          showError("Error: " + err.message);
+        }
+      }
+
+      /* ── Rendering ── */
+      const COLOR_MAP = {
+        red: "var(--red)",
+        amber: "var(--amber)",
+        green: "var(--green)",
+        blue: "var(--blue)",
+        default: "var(--muted)",
+      };
+
+      const PHASE_COLORS = {
+        red: "#f0555a",
+        amber: "#f0a830",
+        blue: "#5ba4f5",
+        green: "#4ec994",
+        default: "#888896",
+      };
+
+      function renderDashboard(d) {
+        /* header */
+        document.getElementById("d-site").textContent =
+          d.site || "Audit Report";
+        document.getElementById("d-meta").textContent =
+          `Audit date: ${d.audit_date || "—"} · ${d.platform || ""}`;
+
+        /* score ring */
+        const score = parseInt(d.overall_score) || 0;
+        const pct = score / 100;
+        const circumference = 264;
+        const offset = circumference - pct * circumference;
+        const ringColor =
+          score < 40
+            ? "var(--red)"
+            : score < 65
+              ? "var(--amber)"
+              : "var(--green)";
+        document.getElementById("ring-fill").style.strokeDashoffset = offset;
+        document.getElementById("ring-fill").style.stroke = ringColor;
+        document.getElementById("ring-num").textContent = score;
+        document.getElementById("ring-num").style.color = ringColor;
+
+        /* categories */
+        const catList = document.getElementById("cat-list");
+        catList.innerHTML = (d.categories || [])
+          .map((c) => {
+            const clr = COLOR_MAP[c.color] || COLOR_MAP.default;
+            const sc = parseInt(c.score) || 0;
+            return `<div class="cat-row">
+      <span class="cat-name">${c.name}${c.weight ? " (" + c.weight + ")" : ""}</span>
+      <div class="cat-bar-bg"><div class="cat-bar" style="width:${sc}%;background:${clr}"></div></div>
+      <span class="cat-score" style="color:${clr}">${sc === 0 && c.score === "—" ? "—" : sc}</span>
+    </div>`;
+          })
+          .join("");
+
+        /* stats */
+        const statGrid = document.getElementById("stat-grid");
+        statGrid.innerHTML = (d.stats || [])
+          .map((s) => {
+            const clr = COLOR_MAP[s.color] || COLOR_MAP.default;
+            return `<div class="stat-card">
+      <div class="stat-label">${s.label}</div>
+      <div class="stat-value" style="color:${clr}">${s.value}</div>
+      ${s.sub ? `<div class="stat-sub">${s.sub}</div>` : ""}
+    </div>`;
+          })
+          .join("");
+
+        /* findings + filter */
+        const findings = d.findings || [];
+        const severities = ["All", ...new Set(findings.map((f) => f.severity))];
+        const filterRow = document.getElementById("filter-row");
+        filterRow.innerHTML = severities
+          .map((s, i) => {
+            const count =
+              s === "All"
+                ? findings.length
+                : findings.filter((f) => f.severity === s).length;
+            return `<button class="filter-btn ${i === 0 ? "active" : ""}" onclick="filterFindings('${s}', this)">${s} (${count})</button>`;
+          })
+          .join("");
+
+        const findingList = document.getElementById("finding-list");
+        findingList.innerHTML = findings
+          .map(
+            (f) => `
+    <div class="finding-card" data-sev="${f.severity}">
+      <span class="badge badge-${f.severity}">${f.severity}</span>
+      <div class="finding-body">
+        <div class="finding-id">${f.id} · ${f.area}</div>
+        <div class="finding-text">${f.text}</div>
+        <div class="finding-meta">${f.confidence || ""} · ${f.owner || ""}</div>
+      </div>
+    </div>`,
+          )
+          .join("");
+
+        /* phases */
+        const phaseGrid = document.getElementById("phase-grid");
+        phaseGrid.innerHTML = (d.phases || [])
+          .map((p) => {
+            const dotColor = PHASE_COLORS[p.color] || PHASE_COLORS.default;
+            const items = (p.items || [])
+              .map(
+                (item) =>
+                  `<div class="phase-item"><div class="phase-dot" style="background:${dotColor}"></div><span>${item}</span></div>`,
+              )
+              .join("");
+            return `<div class="phase-card">
+      <div class="phase-header">
+        <span class="phase-name">${p.name}</span>
+        <span class="phase-week">${p.week || ""}</span>
+      </div>
+      <div class="phase-items-list">${items}</div>
+    </div>`;
+          })
+          .join("");
+
+        /* kpis */
+        const kpiBody = document.getElementById("kpi-body");
+        kpiBody.innerHTML = (d.kpis || [])
+          .map(
+            (k) => `
+    <tr>
+      <td>${k.metric}</td>
+      <td class="bad">${k.baseline}</td>
+      <td>${k.day30}</td>
+      <td class="${k.good ? "good" : ""}">${k.day90}</td>
+    </tr>`,
+          )
+          .join("");
+      }
+
+      function filterFindings(sev, btn) {
+        document
+          .querySelectorAll(".filter-btn")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".finding-card").forEach((card) => {
+          card.classList.toggle(
+            "hidden",
+            sev !== "All" && card.dataset.sev !== sev,
+          );
+        });
+      }
+
+      /* ── Screen switching ── */
+      function showScreen(name) {
+        document.getElementById("upload-screen").style.display =
+          name === "upload" ? "flex" : "none";
+        document.getElementById("loading-screen").style.display =
+          name === "loading" ? "flex" : "none";
+        document.getElementById("dashboard-screen").style.display =
+          name === "dashboard" ? "block" : "none";
+      }
+
+      function setLoading(msg, step) {
+        document.getElementById("loading-msg").textContent = msg;
+        document.getElementById("loading-step").textContent = step;
+      }
+
+      function resetToUpload() {
+        files = [];
+        renderFileList();
+        updateBtn();
+        hideError();
+        fileInput.value = "";
+        showScreen("upload");
+      }
+    </script>
+  </body>
+</html>
